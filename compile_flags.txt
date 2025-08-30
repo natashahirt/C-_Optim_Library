@@ -1,0 +1,23 @@
+-std=c++20
+
+# your project headers
+-I
+include
+# (optional) if you keep helpers in tests/
+# -I
+# tests
+
+# Make clangd see GoogleTest headers (both path styles):
+-isystem
+/ucrt64/include
+-isystem
+C:/msys64/ucrt64/include
+-I
+C:/msys64/ucrt64/include
+
+# usual warnings
+-Wall
+-Wextra
+-Wpedantic
+-Wconversion
+-g

@@ -1,77 +1,117 @@
 #include "optimization/gradient_utils/regression_gradient.hpp"
+#include "optimization/utils/matrix_utils.hpp"
+
+using namespace optimization::utils;
 
 namespace optimization {
 namespace gradient_utils {
 
-std::vector<double> randn(size_t n) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::normal_distribution<double> dist(0.0, 1.0);
 
-    std::vector<double> vec(n);
+std::vector<std::vector<double>> regression_gradient_matrix(const std::function<double(const std::vector<double>&)>& f, 
+                                                      const std::vector<double>& x, 
+                                                      size_t m, 
+                                                      const double delta) {
+    double fx = f(x);
+    size_t n = x.size();
 
-    for (size_t i = 0; i < n; ++i) {
-        vec[i] = dist(gen);
-    }
-
-    return vec;
-}
-
-std::vector<std::vector<double>> randn(size_t n, size_t m) {
-    std::random_device rd;
-    std::mt19937 gen(rd());
-    std::normal_distribution<double> dist(0.0, 1.0); // mean=0.0, std=1.0
-
-    std::vector<std::vector<double>> matrix(n, std::vector<double>(m)); // empty matrix of n vectors of m lengt
-
-    for (size_t i = 0; i < n; ++i) {
-        for (size_t j = 0; j < m; ++ j) {
-            matrix[i][j] = dist(gen); // get random number from bell curve
-        }
-    }
-
-    return matrix;
-}
-
-std::vector<std::vector<double>> regression_gradient(std::function<double(std::vector<double>)> f, std::vector<double> x, size_t m, const double delta) {
-    double fx = f(x); // evaluate f at x
-    size_t n = x.size(); // not int because it'll get upset about typecasting
-
-    // pertubation matrix: n x m
+    // Generate random perturbation matrix: n x m
     std::vector<std::vector<double>> rand_matrix = randn(n, m);
 
-    // normalize each row in the matrix and multiply by delta
-    for (size_t i = 0; i < n; ++i) {
-        double row_norm = 0.0;
-        for (size_t j = 0; j < m; ++j) {
-            row_norm += rand_matrix[i][j] * rand_matrix[i][j];
+    // Normalize each column and scale by delta
+    for (size_t j = 0; j < m; ++j) {
+        double col_norm = 0.0; // euclidean (sqrt(x1^2 + x2^2 ...))
+        for (size_t i = 0; i < n; ++i) {
+            col_norm += rand_matrix[i][j] * rand_matrix[i][j];
         }
-        row_norm = std::sqrt(row_norm);
+        col_norm = std::sqrt(col_norm);
 
-        for (size_t j = 0; j < m; ++j) {
-            rand_matrix[i][j] = delta * rand_matrix[i][j] / row_norm;
+        // divide by the norm + multiply by delta
+        for (size_t i = 0; i < n; ++i) {
+            rand_matrix[i][j] = delta * rand_matrix[i][j] / col_norm;
         }
     }
 
-    // get function at perturbed points
+    // Initialize gradient matrix: n x m
     std::vector<std::vector<double>> gradient_matrix(n, std::vector<double>(m));
 
+    // For each parameter i, compute m gradient estimates
     for (size_t i = 0; i < n; ++i) {
-        std::vector<double> param_gradient(m);
-
         for (size_t j = 0; j < m; ++j) {
-            std::vector<double> x_perturbed = x;
-            x_perturbed[i] += rand_matrix[i][j];
-            param_gradient[j] = (f(x_perturbed) - fx) / rand_matrix[i][j];
+            // Perturb only parameter i by rand_matrix[i][j]
+            std::vector<double> perturbed_x = x;
+            perturbed_x[i] += rand_matrix[i][j];
+            
+            // Compute finite difference gradient
+            double fx_perturbed = f(perturbed_x);
+            gradient_matrix[i][j] = (fx_perturbed - fx) / rand_matrix[i][j]; // (f(x + h) - f(x))/h
         }
+    }
+    
+    // matrix of gradients
+    return gradient_matrix;
+}
 
-        gradient_matrix[i] = param_gradient;
+std::vector<double> regression_gradient_vector(const std::function<double(const std::vector<double>&)>& f, 
+                                               const std::vector<double>& x, 
+                                               size_t m, 
+                                               const double delta) {
+    size_t n = x.size();
+    
+    std::vector<std::vector<double>> gradient_matrix = regression_gradient_matrix(f, x, m, delta);
+
+    std::vector<double> gradient_vector(n);
+
+    for (size_t i = 0; i < n; ++i) {
+        double avg = 0.0;
+        for (size_t j = 0; j < m; ++j) {
+            avg += gradient_matrix[i][j];
+        }
+        avg /= static_cast<double>(m);  // Fixed: divide by m, not n
+        gradient_vector[i] = avg;
     }
 
-    return gradient_matrix;
+    return gradient_vector;
+}
+
+std::vector<double> regression_gradient(const std::function<double(const std::vector<double>&)>& f, 
+                                        const std::vector<double>& x,
+                                        size_t m,
+                                        const double delta) {
+    double fx = f(x);
+    size_t n = x.size();
+    
+    std::vector<double> gradient_vector(n);
+    std::vector<double> perturbed_x = x; // working copy
+
+    // Normalize each column and scale by delta
+    for (size_t j = 0; j < m; ++j) {
+        std::vector<double> rand_vec = randn(n);
+
+        double col_norm = 0.0;
+        for (size_t i = 0; i < n; ++i) {
+            col_norm += rand_vec[i] * rand_vec[i];
+        }
+        col_norm = std::sqrt(col_norm);
+
+        for (size_t i = 0; i < n; ++i) {
+            rand_vec[i] = delta * rand_vec[i] / col_norm;
+        }
+
+        // get the gradient estimates for this set of pertubations
+        for (size_t i = 0; i < n; ++i) {
+            perturbed_x[i] += rand_vec[i];
+            gradient_vector[i] += (f(perturbed_x) - fx) / rand_vec[i];
+            perturbed_x[i] = x[i];
+        }
+    }
+
+    for (size_t i = 0; i < n; ++i) {
+        gradient_vector[i] /= static_cast<double>(m);
+    }
+
+    return gradient_vector;
 
 }
 
-
-}
-}
+} // gradient_utils
+} // optimization

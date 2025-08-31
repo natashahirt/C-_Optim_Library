@@ -1,4 +1,5 @@
-build/debug/utils/matrix_utils.o: src/utils/matrix_utils.cpp \
+build/debug/utils/matrix_utils/random.o: \
+ src/utils/matrix_utils/random.cpp \
  include/optimization/utils/matrix_utils.hpp \
  C:/msys64/ucrt64/include/eigen3/Eigen/Dense \
  C:/msys64/ucrt64/include/eigen3/Eigen/Core \

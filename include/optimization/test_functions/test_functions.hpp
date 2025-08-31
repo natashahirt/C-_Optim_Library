@@ -5,6 +5,8 @@
 #include <cmath>
 #include <numeric>
 #include <stdexcept>
+#include <complex>
+#include <functional>
 
 constexpr double PI = std::numbers::pi;
 
@@ -41,6 +43,22 @@ int get_dimensions(FunctionID function_id);
 std::vector<double> get_bounds(FunctionID function_id, bool get_lower = true);
 double evaluate(FunctionID function_id, const std::vector<double>& x);
 std::vector<double> evaluate_multi_objective(FunctionID function_id, const std::vector<double>& x);
+
+// simple test functions
+double sum_of_squares(const std::vector<double>& x);
+double f_linear(double x);
+double f_quadratic(double x);
+double f_cubic(double x);
+double f_sine(double x);
+double f_cosine(double x);
+double f_exponential(double x);
+
+std::complex<double> f_linear_complex(std::complex<double> z);
+std::complex<double> f_quadratic_complex(std::complex<double> z);
+std::complex<double> f_cubic_complex(std::complex<double> z);
+std::complex<double> f_sine_complex(std::complex<double> z);
+std::complex<double> f_cosine_complex(std::complex<double> z);
+std::complex<double> f_exponential_complex(std::complex<double> z);
 
 } // namespace test_functions
 } // namespace optimization

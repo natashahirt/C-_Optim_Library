@@ -1,8 +1,5 @@
 #include <gtest/gtest.h>
 #include "optimization/test_functions/test_functions.hpp"
-#include <numbers>
-#include <vector>
-#include <cmath>
 
 using namespace optimization::test_functions;
 

@@ -1,31 +1,17 @@
 #include <gtest/gtest.h>
 #include "optimization/gradient_utils/finite_difference.hpp"
+#include "optimization/test_functions/test_functions.hpp"
 #include <functional>
 #include <cmath>
 #include <numbers>
 #include <complex>
 
 using namespace optimization::gradient_utils;
+using namespace optimization::test_functions;
 
 namespace {
 constexpr double kTol = 1e-5;
 constexpr double kTolRelaxed = 1e-6;
-
-// Test functions with known derivatives
-auto f_linear = [](double x) { return 2.0 * x + 3.0; };
-auto f_quadratic = [](double x) { return x * x; };
-auto f_cubic = [](double x) { return x * x * x; };
-auto f_sine = [](double x) { return std::sin(x); };
-auto f_cosine = [](double x) { return std::cos(x); };
-auto f_exponential = [](double x) { return std::exp(x); };
-
-auto f_linear_complex = [](std::complex<double> z) { return 2.0 * z + 3.0; };
-auto f_quadratic_complex = [](std::complex<double> z) { return z * z; };
-auto f_cubic_complex = [](std::complex<double> z) { return z * z * z; };
-auto f_sine_complex = [](std::complex<double> z) { return std::sin(z); };
-auto f_cosine_complex = [](std::complex<double> z) { return std::cos(z); };
-auto f_exponential_complex = [](std::complex<double> z) { return std::exp(z); };
-
 }
 
 // ---------------------

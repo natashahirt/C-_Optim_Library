@@ -1,3 +1,5 @@
+Note to self!
+
 To build the project using the makefile click CMD + SHIFT + B and select Build(Makefile, MSYS UCRT64)
 You can also use the bash (make sure bash is running in the terminal) and type in mingw32-make
 
